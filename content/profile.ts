@@ -7,12 +7,12 @@ export type SocialLink = {
 
 export const profile = {
   name: "Ashutosh Verma",
-  role: "Full-stack + AI Engineer",
+  role: "AI + Full-stack Engineer",
   // Used for metadataBase / OpenGraph. Swap for the real domain.
   url: "https://ashutoshverma.dev",
   tagline:
-    "Full-stack + AI engineer.",
-  bio: "I'm a full-stack engineer who ships AI-native products end to end, frontend to backend to deploy. I design the system, build it fast with AI doing most of the typing, and get to something working quickly. Comfortable across the stack: TypeScript, React, Node, Python. I also build retrieval systems and agent tooling. I learn in public and believe in first principles thinking.",
+    "AI + full-stack engineer. RAG pipelines, LLM agents and MCP servers.",
+  bio: "I build AI systems that can show their work: RAG that respects document permissions, research agents that cite their sources and stop at a budget, and MCP servers. By day I'm a full-stack developer at HCLTech, working on Node.js APIs and React. Mostly Python and TypeScript, from the data model to deploy. I learn in public and believe in first principles thinking.",
   resumeUrl: "https://drive.google.com/drive/folders/1JHFOmfOWvgiIrgedExhlJTs44-DUwqiT?usp=drive_link",
   socials: [
     { label: "GitHub", href: "https://github.com/Ashutosh6393" },

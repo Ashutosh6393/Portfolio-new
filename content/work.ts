@@ -9,11 +9,11 @@ export type WorkEntry = {
 
 export const work: WorkEntry[] = [
   {
-    role: "Fullstack  Developer",
+    role: "Full-stack Developer",
     company: "HCLTech — India",
-    period: "2025 — Present",
+    period: "Oct 2025 — Present",
     summary:
-      "Full-stack work on a client commerce app, mostly React on top of Node. I also brought AI-driven development into the team's workflow and built internal agents to speed up the boring parts.",
+      "I build and maintain Node.js and Express APIs that handle 1M+ requests a day with p95 under a second. Caching and request deduplication cut redundant API calls by 40%, and frontend work brought LCP down 25% and INP down 35%. I also brought AI-assisted development into the team's workflow, which cut feature development time by 25%.",
   },
 ];
 
