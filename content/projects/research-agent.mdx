@@ -1,0 +1,87 @@
+export const metadata = {
+  title: "Research Agent",
+  summary:
+    "Ask a hard question, get a report where every finding links to its source. A LangGraph workflow with hard spending limits, provider failover, and jobs that survive a crashed worker.",
+  stack: ["AI agents", "LangGraph", "Python", "FastAPI", "PostgreSQL", "DeepEval"],
+  repo: "https://github.com/Ashutosh6393/agent-research",
+  show: true,
+  order: 2,
+};
+
+Research Agent takes a question, searches the web, reads the pages, and writes a
+cited report. It also says what it could not find and where sources disagree. One
+rule shapes all of it: the model suggests, and ordinary code decides.
+
+## The problem
+
+A chatbot gives you a confident answer with an invented link. A search engine
+gives you links and leaves the reading to you. Putting an agent in between brings
+its own failures.
+
+- It cites a page that does not say what the report claims.
+- It keeps searching, and the bill keeps growing.
+- The worker dies halfway through, and you pay for the same calls twice.
+- The model provider goes down and takes every job with it.
+
+## The workflow
+
+<Flow
+  title="Question to report"
+  rows={[
+    {
+      lead: "research",
+      nodes: [
+        { label: "plan" },
+        { label: "search" },
+        { label: "extract" },
+        { label: "assess" },
+      ],
+      note: "≤ 3 rounds",
+    },
+    {
+      lead: "report",
+      nodes: [
+        { label: "write" },
+        { label: "verify claims" },
+        { label: "publish", sub: "cited" },
+      ],
+    },
+  ]}
+  caption="A claim its evidence does not support is dropped before the report is saved."
+/>
+
+Every excerpt the worker saves gets an ID, and every finding has to name the IDs
+it relies on. Code checks that the quote exists in the saved page, then a review
+step checks that it supports the claim. Research can take three minutes, so the
+API saves a job and replies straight away while a separate worker does the work.
+
+## What's in it
+
+| Piece | What it does |
+| --- | --- |
+| Hard limits | Each job stops at $0.50 of model spend, 15 searches, 3 rounds or 180 seconds. Settings can lower these, not raise them. |
+| Partial reports | When time or evidence runs short, the job writes from what it has and lists the gaps. |
+| Failover | One retry, then OpenAI to xAI. A circuit breaker shared by all workers pauses a provider that keeps failing. |
+| Recovery | LangGraph checkpoints in PostgreSQL. If a worker stops, another picks up from the last saved step. |
+| Approval | A job can wait for its owner to approve, edit or reject the exact draft. |
+| Evaluation | 50 saved cases score citation support, coverage and source quality in CI. DeepEval is wired in for 4 LLM-judge metrics. |
+
+## Two decisions worth the space
+
+**It is one workflow, not a team of agents.** The planner, evidence reviewer,
+writer and checker are roles in a single graph, sharing one budget and one saved
+state. The steps mostly depend on each other, so separate agents would add
+coordination without adding speed. The failure it avoids is several agents each
+spending a budget nobody is adding up.
+
+**An uncertain model call fails the job.** If a worker dies after sending a
+request and before saving the reply, nobody can know whether it was charged.
+Retrying is friendlier and can pay twice. The job stops and says why instead.
+
+## Outcome
+
+The recovery test pauses 50 jobs at three different stages, hands them to a new
+process, and checks that each one ends with a single cited report and no repeated
+search. That test and the 50 evaluation cases use fixed replies, so they catch
+regressions for free, but they do not score a live model. The project runs
+locally with a web app and an API. It is not hosted publicly.

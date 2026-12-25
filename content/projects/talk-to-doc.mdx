@@ -1,0 +1,101 @@
+export const metadata = {
+  title: "Talk to Doc",
+  summary:
+    "A RAG app that answers from your team's documents, cites the file it used, and never searches a document you can't open. Hybrid retrieval, with every ranking choice measured.",
+  stack: ["RAG", "Hybrid search", "Python", "FastAPI", "Qdrant", "Ragas"],
+  repo: "https://github.com/Ashutosh6393/production-rag",
+  show: true,
+  order: 1,
+};
+
+Talk to Doc is a workspace where people upload files, share them, and ask
+questions across everything they are allowed to read. Answers cite the source
+file, and the page when it is a PDF. The interesting parts are permissions, and
+finding out which retrieval tricks actually helped.
+
+## The problem
+
+A RAG demo is an afternoon. The gaps show up once there is a second user.
+
+- Search runs over every document, so the model can read a file the person
+  asking cannot.
+- Vector search finds similar meaning and can miss the exact policy code someone
+  typed.
+- The documents do not contain the answer, and the model writes one anyway.
+- You add a reranker because everyone does, and never check whether it helped.
+
+## How a question gets answered
+
+<Flow
+  title="From upload to answer"
+  rows={[
+    {
+      lead: "ingest",
+      nodes: [
+        { label: "parse", sub: "OCR for scans" },
+        { label: "chunk" },
+        { label: "embed" },
+        { label: "publish" },
+      ],
+    },
+    {
+      lead: "ask",
+      nodes: [
+        { label: "permissions" },
+        { label: "BM25 + Qdrant" },
+        { label: "fusion" },
+        { label: "answer" },
+      ],
+    },
+  ]}
+  caption="Permissions come first, so restricted text never reaches ranking or the model."
+/>
+
+The app works out which documents the caller can read before it searches. BM25
+ranks passages by words, Qdrant ranks them by meaning, and Reciprocal Rank Fusion
+merges the two lists by position. At most six passages go to the model by
+default. If they do not support an answer, the API returns no answer and no
+citations.
+
+## What's in it
+
+| Piece | What it does |
+| --- | --- |
+| Ingestion | Reads PDF, DOCX, TXT and HTML. PDF pages with no text can go through OCR, each in its own process with a time limit. |
+| Background jobs | A Celery worker processes uploads. An outbox table in PostgreSQL holds the messages, so a queued job is not lost between the database and Redis. |
+| Safe replacement | A new version of a file goes live only when it is ready. Until then the last good version stays searchable. |
+| Access | Auth0 sign-in, workspaces, one-use invitations, and read access per document. |
+| Evaluation | A 60-question policy benchmark with labelled source passages and access cases, plus Ragas scoring. |
+
+## What the numbers said
+
+Both test sets use fictional policies I could label exactly.
+
+| Test | Result |
+| --- | --- |
+| Short policies, 52 answerable questions | 100% Recall@5, 0.94 Ragas faithfulness |
+| Longer, similar policies, 9 answerable questions | Recall@5 went from 85.2% to 94.4% with query rewriting |
+| Access checks across 48 requests | 48 of 48 passed |
+
+A perfect score on the first set mostly meant the set was too easy, so I built
+the second one from longer policies that reuse the same terms for different
+rules.
+
+## Two decisions worth the space
+
+**Permissions are a search filter, not a cleanup step.** Filtering results
+afterwards is simpler, but restricted passages then take up ranking slots and sit
+one bug away from the prompt. Resolving access first means a document you cannot
+read is never a candidate.
+
+**Reranking is built, measured, and off.** In a 24-question comparison it got the
+same 21 answers right and added 2.7 seconds to the median response. Query
+rewriting improved recall on the harder set, but the number of complete answers
+stayed at 8 of 9, so it is off by default too. Both are one setting away if the
+documents change.
+
+## Outcome
+
+The full app runs locally: upload, share, ask, cite, revoke. It is not hosted
+publicly. The benchmark lives in the repo, so the next retrieval idea has to beat
+a number.
